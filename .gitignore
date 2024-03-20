@@ -1,0 +1,16 @@
+# src
+build
+target
+bin
+
+# maid
+.maid/cache
+.maid/temp
+.maid/server.toml
+
+# environment variables
+.env
+.env.production
+
+# todo
+*.todo
