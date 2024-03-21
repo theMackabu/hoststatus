@@ -1,24 +1,49 @@
+mod config;
 mod models;
 
-use models::{Details, Host};
+use fastping_rs::PingResult::{Idle, Receive};
+use fastping_rs::Pinger;
+
 use tide::prelude::*;
 use tide::{Request, Response};
 use tide_tracing::TraceMiddleware;
 
-async fn status(req: Request<()>) -> tide::Result {
+fn error(code: u16, message: &str) -> tide::Result {
+    let error = json!({"error": message});
+    Ok(Response::builder(code).body(error).build())
+}
+
+async fn status(req: Request<models::Config>) -> tide::Result {
     let hostname = match req.host() {
         Some(host) => host.to_string(),
-        None => return Ok(Response::new(400)),
+        None => return error(400, "hostname not found"),
     };
 
-    let response = Host {
+    let (pinger, results) = match Pinger::new(None, Some(56)) {
+        Ok((pinger, results)) => (pinger, results),
+        Err(_) => return error(500, "ping failed"),
+    };
+
+    pinger.add_ipaddr("8.8.8.8");
+    pinger.ping_once();
+
+    match results.recv() {
+        Ok(result) => match result {
+            Idle { addr } => {
+                println!("Idle Address {}.", addr);
+            }
+            Receive { addr, rtt } => {
+                println!("Receive from Address {} in {:?}.", addr, rtt);
+            }
+        },
+        Err(_) => return error(500, "worker disconnected"),
+    }
+
+    let response = models::Response {
         online: true,
         latency: "10ms".into(),
         host: hostname,
-        details: Details {
-            name: "".into(),
-            description: "".into(),
-        },
+        description: "".into(),
     };
 
     Ok(json!(response).into())
@@ -26,14 +51,15 @@ async fn status(req: Request<()>) -> tide::Result {
 
 #[async_std::main]
 async fn main() -> tide::Result<()> {
-    let mut app = tide::new();
+    let config = config::read();
     let sub = tracing_subscriber::fmt();
+    let mut app = tide::with_state(config.clone());
 
     sub.with_max_level(tracing::Level::INFO).init();
     app.with(TraceMiddleware::new());
 
     app.at("/").get(status);
-    app.listen("127.0.0.1:8080").await?;
+    app.listen(config.settings.listen).await?;
 
     Ok(())
 }

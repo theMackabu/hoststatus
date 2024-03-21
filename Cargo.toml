@@ -5,6 +5,9 @@ edition = "2021"
 
 [dependencies]
 async-std = { version = "1.12.0", features = ["attributes"] }
+colored = "2.1.0"
+fastping-rs = "0.2.4"
+macros-rs = "1.2.1"
 serde = { version = "1.0.197", features = ["derive"] }
 serde_yaml = "0.9.33"
 tide = "0.16.0"

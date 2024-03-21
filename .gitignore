@@ -3,6 +3,10 @@ build
 target
 bin
 
+# config
+config.yml
+config.yaml
+
 # maid
 .maid/cache
 .maid/temp
