@@ -1,49 +1,60 @@
 mod config;
+mod extras;
 mod models;
 
 use fastping_rs::PingResult::{Idle, Receive};
 use fastping_rs::Pinger;
 
-use tide::prelude::*;
-use tide::{Request, Response};
+use extras::{error, get_ms};
+use serde_json::json;
+use std::collections::BTreeMap;
+use std::time::Duration;
+use tide::Request;
 use tide_tracing::TraceMiddleware;
-
-fn error(code: u16, message: &str) -> tide::Result {
-    let error = json!({"error": message});
-    Ok(Response::builder(code).body(error).build())
-}
 
 async fn status(req: Request<models::Config>) -> tide::Result {
     let hostname = match req.host() {
         Some(host) => host.to_string(),
-        None => return error(400, "hostname not found"),
+        None => return error(400, "host header empty"),
     };
 
-    let (pinger, results) = match Pinger::new(None, Some(56)) {
+    let (pinger, results) = match Pinger::new(Some(256), Some(16)) {
         Ok((pinger, results)) => (pinger, results),
-        Err(_) => return error(500, "ping failed"),
+        Err(err) => return error(500, &err),
     };
 
-    pinger.add_ipaddr("8.8.8.8");
+    let host = match req.state().hostnames.get(&hostname) {
+        Some(host) => match host.enabled {
+            true => host,
+            false => return error(400, "host disabled"),
+        },
+        None => match hostname == req.state().settings.index {
+            true => {
+                let hosts = req.state().hostnames.clone();
+                let map: BTreeMap<String, String> = hosts.into_iter().map(|(name, host)| (name, host.description)).collect();
+                return Ok(json!({"origin": req.state().settings.origin.to_string(), "hosts": map}).into());
+            }
+            false => return error(404, "host not found"),
+        },
+    };
+
+    pinger.add_ipaddr(&host.ip);
     pinger.ping_once();
 
-    match results.recv() {
+    let rtt = match results.recv() {
         Ok(result) => match result {
-            Idle { addr } => {
-                println!("Idle Address {}.", addr);
-            }
-            Receive { addr, rtt } => {
-                println!("Receive from Address {} in {:?}.", addr, rtt);
-            }
+            Idle { .. } => Duration::new(0, 0),
+            Receive { rtt, .. } => rtt,
         },
         Err(_) => return error(500, "worker disconnected"),
-    }
+    };
 
     let response = models::Response {
         online: true,
-        latency: "10ms".into(),
         host: hostname,
-        description: "".into(),
+        latency: get_ms(rtt),
+        origin: req.state().settings.origin.to_string(),
+        description: host.description.to_string(),
     };
 
     Ok(json!(response).into())

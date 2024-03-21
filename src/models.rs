@@ -2,28 +2,30 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Response {
-    pub online: bool,
-    pub latency: String,
-    pub host: String,
-    pub description: String,
+pub(crate) struct Response {
+    pub(crate) online: bool,
+    pub(crate) latency: String,
+    pub(crate) host: String,
+    pub(crate) origin: String,
+    pub(crate) description: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Config {
-    pub settings: Settings,
-    pub hostnames: BTreeMap<String, Host>,
+pub(crate) struct Config {
+    pub(crate) settings: Settings,
+    pub(crate) hostnames: BTreeMap<String, Host>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Settings {
-    pub index: String,
-    pub listen: String,
+pub(crate) struct Settings {
+    pub(crate) origin: String,
+    pub(crate) index: String,
+    pub(crate) listen: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Host {
-    pub enabled: bool,
-    pub ip: String,
-    pub description: String,
+pub(crate) struct Host {
+    pub(crate) enabled: bool,
+    pub(crate) ip: String,
+    pub(crate) description: String,
 }
