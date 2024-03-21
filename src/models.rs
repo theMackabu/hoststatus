@@ -1,10 +1,11 @@
 use serde::{Deserialize, Serialize};
+use serde_json::value::Value;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Response {
     pub(crate) online: bool,
-    pub(crate) latency: String,
+    pub(crate) latency: Value,
     pub(crate) host: String,
     pub(crate) origin: String,
     pub(crate) description: String,

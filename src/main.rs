@@ -49,8 +49,13 @@ async fn status(req: Request<models::Config>) -> tide::Result {
         Err(_) => return error(500, "worker disconnected"),
     };
 
+    let status = match rtt.as_nanos() {
+        0 => false,
+        _ => true,
+    };
+
     let response = models::Response {
-        online: true,
+        online: status,
         host: hostname,
         latency: get_ms(rtt),
         origin: req.state().settings.origin.to_string(),

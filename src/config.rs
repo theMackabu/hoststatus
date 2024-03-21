@@ -3,7 +3,7 @@ use colored::Colorize;
 use macros_rs::fmt::{crashln, string};
 use std::fs;
 
-pub fn read() -> Config {
+pub(crate) fn read() -> Config {
     let contents = match fs::read_to_string("config.yaml") {
         Ok(contents) => contents,
         Err(_) => match fs::read_to_string("config.yml") {
