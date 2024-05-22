@@ -6,7 +6,6 @@ use fastping_rs::PingResult::{Idle, Receive};
 use fastping_rs::Pinger;
 
 use extras::{error, get_ms};
-use macros_rs::exp::ternary;
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -32,11 +31,7 @@ async fn status(req: Request<models::Config>) -> tide::Result {
         None => match hostname == req.state().settings.index {
             true => {
                 let hosts = req.state().hostnames.clone();
-                let map: BTreeMap<Option<String>, Option<String>> = hosts
-                    .into_iter()
-                    .map(|(name, host)| ternary!(host.enabled, (Some(name), Some(host.description)), (None, None)))
-                    .collect();
-
+                let map: BTreeMap<String, String> = hosts.iter().filter(|(_, host)| host.enabled).map(|(name, host)| (name.clone(), host.description.clone())).collect();
                 return Ok(json!({"origin": req.state().settings.origin.to_string(), "hosts": map}).into());
             }
             false => return error(404, "host not found"),
