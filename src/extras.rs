@@ -1,7 +1,7 @@
 use serde_json::value::Value;
 use std::time::Duration;
-use tide::prelude::*;
 use tide::Response;
+use tide::prelude::*;
 
 pub(crate) fn error(code: u16, message: &str) -> tide::Result {
     let error = json!({"error": message});

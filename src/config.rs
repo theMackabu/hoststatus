@@ -1,9 +1,9 @@
-use crate::models::Config;
+use crate::models::ConfigFile;
 use colored::Colorize;
 use macros_rs::fmt::{crashln, string};
 use std::fs;
 
-pub(crate) fn read() -> Config {
+pub(crate) fn read() -> ConfigFile {
     let contents = match fs::read_to_string("config.yaml") {
         Ok(contents) => contents,
         Err(_) => match fs::read_to_string("config.yml") {
